@@ -1,13 +1,15 @@
 ﻿#include <iostream>
 #include <iomanip>
 #include <cmath>
-
+#include <string>
 using namespace std;
+
+int Nf = 0;
 
 double f(double x)
 {
-    return (2 - x * x) * sin(x + 0.5)
-        - (2 * cos(x + 0.5) + 1) * x;
+    Nf++;
+    return (2 - x * x) * sin(x + 0.5) - (2 * cos(x + 0.5) + 1) * x;
 }
 
 int main()
@@ -28,6 +30,7 @@ int main()
 
     double f3 = f(x3);
     int n = 0;
+    bool stopped = false;
 
     cout << fixed << setprecision(6);
     cout << setw(3) << "k"
@@ -45,12 +48,10 @@ int main()
         << setw(14) << "|xmin-xt|"
         << setw(25) << "Action"
         << '\n';
-
     cout << string(190, '-') << '\n';
 
     for (int k = 1; k <= 50; k++)
     {
-        n++;
         double xs[3] = { x1, x2, x3 };
         double fs[3] = { f1, f2, f3 };
         int iMin = 0;
@@ -70,25 +71,28 @@ int main()
             fabs(x2 - x3) <= 1e-12)
         {
             cout << "\nError: two points coincide.\n";
-            cout << "Change dx and restart.\n";
+            cout << "Algorithm stopped.\n";
+            break;
         }
 
         double a1 = (f2 - f1) / (x2 - x1);
         double a2 = ((f3 - f1) / (x3 - x1) - a1) / (x3 - x2);
         double xt;
 
-        if (a2 > 0)
+        if (fabs(a2) <= 1e-12)
+        {
+            cout << "\nError: a2 = 0.\n";
+            cout << "Parabolic approximation cannot be calculated.\n";
+            cout << "Algorithm stopped.\n";
+            break;
+        }
+        else if (a2 > 0)
         {
             xt = -a1 / (2 * a2) + (x1 + x2) / 2;
         }
-        else if (a2 < 0)
-        {
-            xt = 2 * xs[iMin] - xs[iMax];
-        }
         else
         {
-            cout << "\nError: a2 = 0.\n";
-            cout << "Change dx and restart.\n";
+            xt = 2 * xs[iMin] - xs[iMax];
         }
 
         double ft = f(xt);
@@ -105,10 +109,6 @@ int main()
             fabs(xt - x3) <= 1e-12)
         {
             action = "xt coincides";
-        }
-        else if (a2 < 0)
-        {
-            action = "replace xmax";
         }
         else
         {
@@ -131,13 +131,24 @@ int main()
             << setw(25) << action
             << '\n';
 
+        n++;
+
         if (df <= s_f && dxError <= s_x)
         {
             cout << "\nResult:\n";
             cout << "x* = " << xt << '\n';
             cout << "f* = " << ft << '\n';
             cout << "Iterations n = " << n << '\n';
-            cout << "Function evaluations Nf = " << n + 3 << '\n';
+            cout << "Function evaluations Nf = " << Nf << '\n';
+
+            stopped = true;
+            break;
+        }
+
+        if (action == "xt coincides")
+        {
+            cout << "\nAlgorithm stopped: xt coincides with an existing point.\n";
+            cout << "Further approximation is impossible.\n";
             break;
         }
 
@@ -151,4 +162,9 @@ int main()
         f3 = fs[2];
     }
 
+    if (!stopped)
+    {
+        cout << "\nIterations n = " << n << '\n';
+        cout << "Function evaluations Nf = " << Nf << '\n';
+    }
 }
